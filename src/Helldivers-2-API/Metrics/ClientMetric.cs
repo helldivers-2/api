@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 
 namespace Helldivers.API.Metrics;
 
@@ -19,6 +19,37 @@ public static partial class ClientMetric
 
     [GeneratedRegex(@"^[a-z0-9]{24}--.+\.netlify\.app$")]
     private static partial Regex IsNetlifyApp();
+
+    /// <summary>
+    /// The maximum number of distinct client names we keep a Prometheus label for.
+    /// Client names are user supplied, so without a limit anyone can create an unbounded number of metric series.
+    /// </summary>
+    private const int MAX_METRIC_CLIENTS = 100;
+
+    private const int MAX_CLIENT_NAME_LENGTH = 64;
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> KnownMetricClients = new();
+
+    /// <summary>
+    /// Like <see cref="GetClientName" />, but bounded so it can be safely used as a metric label.
+    /// Names beyond the first <see cref="MAX_METRIC_CLIENTS" /> distinct ones are reported as 'Other'.
+    /// </summary>
+    public static string GetMetricClientName(HttpContext context)
+    {
+        var name = GetClientName(context);
+        if (name.Length > MAX_CLIENT_NAME_LENGTH)
+            name = name[..MAX_CLIENT_NAME_LENGTH];
+
+        if (KnownMetricClients.ContainsKey(name))
+            return name;
+
+        if (KnownMetricClients.Count >= MAX_METRIC_CLIENTS)
+            return "Other";
+
+        KnownMetricClients.TryAdd(name, 0);
+
+        return name;
+    }
 
     /// <summary>
     /// Extracts the name of the client for the incoming request.

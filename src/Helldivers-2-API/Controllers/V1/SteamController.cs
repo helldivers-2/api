@@ -1,4 +1,5 @@
-﻿using Helldivers.Core.Contracts.Collections;
+﻿using Helldivers.API.Services;
+using Helldivers.Core.Contracts.Collections;
 using Helldivers.Models.V1;
 using Microsoft.AspNetCore.Mvc;
 
@@ -14,11 +15,11 @@ public static class SteamController
     /// </summary>
     /// <remarks>You can definitely get this yourself, however it's included for your convenience!</remarks>
     [ProducesResponseType<List<SteamNews>>(StatusCodes.Status200OK)]
-    public static async Task<IResult> Index(HttpContext context, IStore<SteamNews, string> store)
+    public static async Task<IResult> Index(HttpContext context, IStore<SteamNews, string> store, JsonResponseCache cache)
     {
         var news = await store.AllAsync(context.RequestAborted);
 
-        return Results.Ok(news);
+        return cache.Json(context, "v1/steam", () => news);
     }
 
     /// <summary>
