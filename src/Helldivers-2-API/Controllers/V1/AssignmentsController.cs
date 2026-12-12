@@ -1,4 +1,5 @@
-﻿using Helldivers.Core.Contracts.Collections;
+﻿using Helldivers.API.Services;
+using Helldivers.Core.Contracts.Collections;
 using Helldivers.Models.V1;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,11 +14,11 @@ public static class AssignmentsController
     /// Fetches a list of all available <see cref="Assignment" /> information available.
     /// </summary>
     [ProducesResponseType<List<Assignment>>(StatusCodes.Status200OK)]
-    public static async Task<IResult> Index(HttpContext context, IStore<Assignment, long> store)
+    public static async Task<IResult> Index(HttpContext context, IStore<Assignment, long> store, JsonResponseCache cache)
     {
         var assignments = await store.AllAsync(context.RequestAborted);
 
-        return Results.Ok(assignments);
+        return cache.Json(context, "v1/assignments", () => assignments);
     }
 
 

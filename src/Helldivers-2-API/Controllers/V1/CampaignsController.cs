@@ -1,4 +1,5 @@
-﻿using Helldivers.Core.Contracts.Collections;
+﻿using Helldivers.API.Services;
+using Helldivers.Core.Contracts.Collections;
 using Helldivers.Models.V1;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,11 +14,11 @@ public static class CampaignsController
     /// Fetches a list of all available <see cref="Campaign" /> information available.
     /// </summary>
     [ProducesResponseType<List<Campaign>>(StatusCodes.Status200OK)]
-    public static async Task<IResult> Index(HttpContext context, IStore<Campaign, int> store)
+    public static async Task<IResult> Index(HttpContext context, IStore<Campaign, int> store, JsonResponseCache cache)
     {
         var campaigns = await store.AllAsync(context.RequestAborted);
 
-        return Results.Ok(campaigns);
+        return cache.Json(context, "v1/campaigns", () => campaigns);
     }
 
 

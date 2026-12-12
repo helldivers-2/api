@@ -1,6 +1,7 @@
 ﻿using Helldivers.Sync.Hosted;
 using Helldivers.Sync.Services;
 using Microsoft.Extensions.DependencyInjection;
+using System.Net;
 
 namespace Helldivers.Sync.Extensions;
 
@@ -19,12 +20,23 @@ public static class ServiceCollectionExtensions
         services.AddHostedService(provider => provider.GetRequiredService<ArrowHeadSyncService>());
         services.AddHostedService(provider => provider.GetRequiredService<SteamSyncService>());
 
-        services.AddHttpClient<SteamApiService>();
+        services.AddHttpClient<SteamApiService>()
+            .ConfigurePrimaryHttpMessageHandler(CreateHandler);
         services.AddHttpClient<ArrowHeadApiService>(http =>
-        {
-            http.BaseAddress = new Uri("https://api.live.prod.thehelldiversgame.com");
-        });
+            {
+                http.BaseAddress = new Uri("https://api.live.prod.thehelldiversgame.com");
+            })
+            .ConfigurePrimaryHttpMessageHandler(CreateHandler);
 
         return services;
     }
+
+    /// <summary>
+    /// Creates the primary handler for outgoing sync requests, with compression enabled.
+    /// ArrowHead's JSON compresses ~3.5x, which reduces the amount of data we have to pull through the socket.
+    /// </summary>
+    private static SocketsHttpHandler CreateHandler() => new()
+    {
+        AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate | DecompressionMethods.Brotli
+    };
 }

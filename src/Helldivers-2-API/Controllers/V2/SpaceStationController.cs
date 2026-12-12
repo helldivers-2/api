@@ -1,3 +1,4 @@
+using Helldivers.API.Services;
 using Helldivers.Core.Contracts.Collections;
 using Helldivers.Models.V2;
 using Microsoft.AspNetCore.Mvc;
@@ -13,12 +14,12 @@ public static class SpaceStationController
     /// Fetches a list of all available <see cref="SpaceStation" /> information available.
     /// </summary>
     [ProducesResponseType<List<SpaceStation>>(StatusCodes.Status200OK)]
-    public static async Task<IResult> Index(HttpContext context, IStore<SpaceStation, long> store)
+    public static async Task<IResult> Index(HttpContext context, IStore<SpaceStation, long> store, JsonResponseCache cache)
     {
         // TODO: check implementation.
         var stations = await store.AllAsync(context.RequestAborted);
 
-        return Results.Ok(stations);
+        return cache.Json(context, "v2/space-stations", () => stations);
     }
 
     /// <summary>

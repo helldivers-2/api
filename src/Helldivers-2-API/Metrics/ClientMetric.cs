@@ -1,4 +1,5 @@
-﻿using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Localization;
+using System.Text.RegularExpressions;
 
 namespace Helldivers.API.Metrics;
 
@@ -19,6 +20,57 @@ public static partial class ClientMetric
 
     [GeneratedRegex(@"^[a-z0-9]{24}--.+\.netlify\.app$")]
     private static partial Regex IsNetlifyApp();
+
+    /// <summary>
+    /// The maximum number of distinct client names we keep a Prometheus label for.
+    /// Client names are user supplied, so without a limit anyone can create an unbounded number of metric series.
+    /// </summary>
+    private const int MAX_METRIC_CLIENTS = 100;
+
+    private const int MAX_CLIENT_NAME_LENGTH = 64;
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> KnownMetricClients = new();
+
+    /// <summary>
+    /// Like <see cref="GetClientName" />, but bounded so it can be safely used as a metric label.
+    /// Names beyond the first <see cref="MAX_METRIC_CLIENTS" /> distinct ones are reported as 'Other'.
+    /// </summary>
+    public static string GetMetricClientName(HttpContext context)
+    {
+        var name = GetClientName(context);
+        if (name.Length > MAX_CLIENT_NAME_LENGTH)
+            name = name[..MAX_CLIENT_NAME_LENGTH];
+
+        if (KnownMetricClients.ContainsKey(name))
+            return name;
+
+        if (KnownMetricClients.Count >= MAX_METRIC_CLIENTS)
+            return "Other";
+
+        KnownMetricClients.TryAdd(name, 0);
+
+        return name;
+    }
+
+    /// <summary>
+    /// Counts requests per language, to find out which of the synchronized languages are actually used.
+    /// </summary>
+    public static readonly Prometheus.Counter RequestsByLanguage = Prometheus.Metrics.CreateCounter(
+        "helldivers_requests_by_language_total",
+        "Number of API requests, by the language they were served in.",
+        "language"
+    );
+
+    /// <summary>
+    /// The language (culture) the request was served in, for use as a metric label.
+    /// </summary>
+    /// <remarks>
+    /// This is the culture selected by the request localization middleware, which only ever resolves to one of the
+    /// supported cultures (or the default), so the number of distinct values is bounded by the configured languages.
+    /// Requests that never reach the localization middleware (eg. blacklisted clients) are reported as 'none'.
+    /// </remarks>
+    public static string GetLanguage(HttpContext context)
+        => context.Features.Get<IRequestCultureFeature>()?.RequestCulture.Culture.Name ?? "none";
 
     /// <summary>
     /// Extracts the name of the client for the incoming request.

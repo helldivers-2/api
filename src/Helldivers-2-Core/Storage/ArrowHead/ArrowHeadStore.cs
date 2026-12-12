@@ -15,7 +15,7 @@ public sealed class ArrowHeadStore
     private CultureDictionary<Memory<byte>> _feeds = null!;
     private CultureDictionary<Memory<byte>> _assignments = null!;
     private Dictionary<long, CultureDictionary<Memory<byte>>> _spaceStations = null!;
-    private readonly TaskCompletionSource _syncState = new();
+    private readonly TaskCompletionSource _syncState = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
     /// Updates the <see cref="ArrowHeadStore" /> with the updated raw values.
@@ -43,11 +43,17 @@ public sealed class ArrowHeadStore
     }
 
     /// <summary>
+    /// Waits for the first sync to complete, without allocating if it already has.
+    /// </summary>
+    private Task WaitForFirstSync(CancellationToken cancellationToken)
+        => _syncState.Task.IsCompletedSuccessfully ? Task.CompletedTask : _syncState.Task.WaitAsync(cancellationToken);
+
+    /// <summary>
     /// returns the raw payload for <see cref="WarId" />.
     /// </summary>
     public async Task<Memory<byte>> GetWarId(CancellationToken cancellationToken)
     {
-        await _syncState.Task.WaitAsync(cancellationToken);
+        await WaitForFirstSync(cancellationToken);
 
         return _warId;
     }
@@ -57,7 +63,7 @@ public sealed class ArrowHeadStore
     /// </summary>
     public async Task<Memory<byte>> GetWarStatus(CancellationToken cancellationToken)
     {
-        await _syncState.Task.WaitAsync(cancellationToken);
+        await WaitForFirstSync(cancellationToken);
 
         return _statuses.Get();
     }
@@ -67,7 +73,7 @@ public sealed class ArrowHeadStore
     /// </summary>
     public async Task<Memory<byte>> GetWarInfo(CancellationToken cancellationToken)
     {
-        await _syncState.Task.WaitAsync(cancellationToken);
+        await WaitForFirstSync(cancellationToken);
 
         return _warInfo;
     }
@@ -77,7 +83,7 @@ public sealed class ArrowHeadStore
     /// </summary>
     public async Task<Memory<byte>> GetWarSummary(CancellationToken cancellationToken)
     {
-        await _syncState.Task.WaitAsync(cancellationToken);
+        await WaitForFirstSync(cancellationToken);
 
         return _warSummary;
     }
@@ -87,7 +93,7 @@ public sealed class ArrowHeadStore
     /// </summary>
     public async Task<Memory<byte>> GetNewsFeeds(CancellationToken cancellationToken)
     {
-        await _syncState.Task.WaitAsync(cancellationToken);
+        await WaitForFirstSync(cancellationToken);
 
         return _feeds.Get();
     }
@@ -97,7 +103,7 @@ public sealed class ArrowHeadStore
     /// </summary>
     public async Task<Memory<byte>> GetAssignments(CancellationToken cancellationToken)
     {
-        await _syncState.Task.WaitAsync(cancellationToken);
+        await WaitForFirstSync(cancellationToken);
 
         return _assignments.Get();
     }
@@ -107,7 +113,7 @@ public sealed class ArrowHeadStore
     /// </summary>
     public async Task<Memory<byte>?> GetSpaceStation(long id, CancellationToken cancellationToken)
     {
-        await _syncState.Task.WaitAsync(cancellationToken);
+        await WaitForFirstSync(cancellationToken);
 
         return _spaceStations.TryGetValue(id, out var spaceStations) ? spaceStations.Get() : null;
     }

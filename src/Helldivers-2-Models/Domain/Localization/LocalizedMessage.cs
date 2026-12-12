@@ -27,46 +27,36 @@ public sealed record LocalizedMessage(IReadOnlyDictionary<CultureInfo, string> M
     /// </summary>
     public static LocalizedMessage FromStrings(IEnumerable<KeyValuePair<string, string>> values)
     {
-        var messages = values.SelectMany(pair =>
-        {
-            var (key, value) = pair;
-            var culture = new CultureInfo(key);
-            var parent = culture.Parent;
-
-            return new[]
-            {
-                new KeyValuePair<CultureInfo, string>(culture, value),
-                new KeyValuePair<CultureInfo, string>(parent, value)
-            };
-        })
-        .DistinctBy(pair => pair.Key)
-        .ToDictionary(pair => pair.Key, pair => pair.Value);
+        var messages = new Dictionary<CultureInfo, string>();
+        foreach (var (key, value) in values)
+            Add(messages, key, value);
 
         return new LocalizedMessage(messages);
     }
 
     /// <summary>
-    /// Factory method for creating a <see cref="LocalizedMessage" /> from a list of {language, value} pairs.
+    /// Factory method for creating a <see cref="LocalizedMessage" /> from a list of [language, value] pairs.
     /// </summary>
     public static LocalizedMessage FromStrings(IEnumerable<string[]> values)
     {
-        var messages = values.SelectMany(pair =>
-        {
-            var key = pair[0];
-            var value = pair[1];
-
-            var culture = new CultureInfo(key);
-            var parent = culture.Parent;
-
-            return new[]
-            {
-                new KeyValuePair<CultureInfo, string>(culture, value),
-                new KeyValuePair<CultureInfo, string>(parent, value)
-            };
-        })
-        .DistinctBy(pair => pair.Key)
-        .ToDictionary(pair => pair.Key, pair => pair.Value);
+        var messages = new Dictionary<CultureInfo, string>();
+        foreach (var pair in values)
+            Add(messages, pair[0], pair[1]);
 
         return new LocalizedMessage(messages);
+    }
+
+    /// <summary>
+    /// Adds <paramref name="value" /> for both the culture of <paramref name="language" /> and its parent
+    /// (eg. 'en-US' and 'en'). The first value for a culture wins.
+    /// </summary>
+    private static void Add(Dictionary<CultureInfo, string> messages, string language, string value)
+    {
+        // GetCultureInfo returns cached instances, whereas `new CultureInfo(..)` is relatively expensive and was
+        // called for every language of every message on every sync.
+        var culture = CultureInfo.GetCultureInfo(language);
+
+        messages.TryAdd(culture, value);
+        messages.TryAdd(culture.Parent, value);
     }
 }

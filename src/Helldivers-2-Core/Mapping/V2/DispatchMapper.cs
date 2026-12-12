@@ -15,24 +15,9 @@ public sealed class DispatchMapper(HdmlParser parser)
     /// </summary>
     public IEnumerable<Dispatch> MapToV2(MappingContext context)
     {
-        // Get a list of all items across all translations.
-        var invariants = context.NewsFeeds
-            .SelectMany(pair => pair.Value)
-            .DistinctBy(assignment => assignment.Id);
-
-        foreach (var item in invariants)
-        {
-            // Build a dictionary of all translations for this item
-            var translations = context.NewsFeeds.Select(pair =>
-                    new KeyValuePair<string, NewsFeedItem?>(
-                        pair.Key,
-                        pair.Value.FirstOrDefault(a => a.Id == item.Id)
-                    )
-                ).Where(pair => pair.Value is not null)
-                .ToDictionary(pair => pair.Key, pair => pair.Value!);
-
+        // Group all translations of each item in a single pass.
+        foreach (var translations in TranslationIndex.Group(context.NewsFeeds, item => item.Id))
             yield return MapToV2(context, translations);
-        }
     }
 
     private Dispatch MapToV2(MappingContext context, Dictionary<string, NewsFeedItem> translations)

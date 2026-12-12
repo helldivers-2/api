@@ -1,4 +1,5 @@
-﻿using Helldivers.Core.Contracts.Collections;
+﻿using Helldivers.API.Services;
+using Helldivers.Core.Contracts.Collections;
 using Helldivers.Models.V1;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,11 +14,11 @@ public static class PlanetController
     /// Fetches a list of all available <see cref="Planet" /> information available.
     /// </summary>
     [ProducesResponseType<List<Planet>>(StatusCodes.Status200OK)]
-    public static async Task<IResult> Index(HttpContext context, IStore<Planet, int> store)
+    public static async Task<IResult> Index(HttpContext context, IStore<Planet, int> store, JsonResponseCache cache)
     {
         var planets = await store.AllAsync(context.RequestAborted);
 
-        return Results.Ok(planets);
+        return cache.Json(context, "v1/planets", () => planets);
     }
 
 
@@ -38,13 +39,12 @@ public static class PlanetController
     /// Fetches all planets with an active <see cref="Planet.Event" />.
     /// </summary>
     [ProducesResponseType<List<Planet>>(StatusCodes.Status200OK)]
-    public static async Task<IResult> WithEvents(HttpContext context, IStore<Planet, int> store)
+    public static async Task<IResult> WithEvents(HttpContext context, IStore<Planet, int> store, JsonResponseCache cache)
     {
         var planets = await store.AllAsync(context.RequestAborted);
-        var withEvents = planets
-            .Where(planet => planet.Event is not null)
-            .ToList();
 
-        return Results.Ok(withEvents);
+        return cache.Json(context, "v1/planet-events", () => planets
+            .Where(planet => planet.Event is not null)
+            .ToList());
     }
 }

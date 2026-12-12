@@ -5,7 +5,8 @@
         <RootNamespace>Helldivers.API</RootNamespace>
         <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
         <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
-        <PublishReadyToRun>true</PublishReadyToRun>
+        <!-- Background GC adds an extra GC thread and bookkeeping memory; not worth it for a small, throughput-oriented service. -->
+        <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
 
     <!-- Only generate OpenAPI docs for DEBUG builds -->
@@ -30,9 +31,6 @@
         <ProjectReference Include="..\Helldivers-2-Models\Helldivers-2-Models.csproj" />
         <ProjectReference Include="..\Helldivers-2-Core\Helldivers-2-Core.csproj" />
         <ProjectReference Include="..\Helldivers-2-Sync\Helldivers-2-Sync.csproj" />
-        <TrimmerRootAssembly Include="Helldivers-2-Models" />
-        <TrimmerRootAssembly Include="Helldivers-2-Core" />
-        <TrimmerRootAssembly Include="Helldivers-2-Sync" />
     </ItemGroup>
 
     <!-- Only include swagger dependencies in DEBUG builds -->

@@ -53,6 +53,17 @@ builder.Services.AddMemoryCache();
 // Add services for response compression.
 builder.Services.AddResponseCompression();
 
+// Caches serialized + compressed responses for list endpoints until the next sync completes.
+builder.Services.AddSingleton<Helldivers.API.Services.JsonResponseCache>();
+
+// This is a GET-only API, so there's no reason to buffer large request bodies or headers.
+builder.WebHost.ConfigureKestrel(kestrel =>
+{
+    kestrel.AddServerHeader = false;
+    kestrel.Limits.MaxRequestBodySize = 16 * 1024;
+    kestrel.Limits.MaxRequestHeadersTotalSize = 32 * 1024;
+});
+
 // Automatically set the CultureInfo based on the incoming request.
 builder.Services.AddRequestLocalization(options =>
 {
@@ -116,8 +127,6 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.TypeInfoResolverChain.Add(SteamSerializerContext.Default);
     options.SerializerOptions.TypeInfoResolverChain.Add(V1SerializerContext.Default);
     options.SerializerOptions.TypeInfoResolverChain.Add(V2SerializerContext.Default);
-
-    options.SerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
 });
 
 #if DEBUG
@@ -203,7 +212,7 @@ app.UseMiddleware<EtagMiddleware>();
 // Track telemetry for Prometheus (Fly.io metrics)
 app.UseHttpMetrics(options =>
 {
-    options.AddCustomLabel("Client", ClientMetric.GetClientName);
+    options.AddCustomLabel("Client", ClientMetric.GetMetricClientName);
 });
 
 // Use response compression for smaller payload sizes
@@ -215,6 +224,16 @@ if (Directory.Exists(app.Environment.WebRootPath))
 
 // select the correct culture for incoming requests
 app.UseRequestLocalization();
+
+// Count which languages are being requested (a dedicated counter, so the label doesn't multiply the HTTP histograms).
+app.Use(async (context, next) =>
+{
+    // Don't count Prometheus scraping itself.
+    if (context.Request.Path.StartsWithSegments("/metrics") is false)
+        ClientMetric.RequestsByLanguage.WithLabels(ClientMetric.GetLanguage(context)).Inc();
+
+    await next(context);
+});
 
 // Ensure web applications can access the API by setting CORS headers.
 app.UseCors();

@@ -18,24 +18,9 @@ public sealed class SpaceStationMapper(HdmlParser parser)
     /// <returns>An enumerable list of space stations mapped to the V1 model.</returns>
     public IEnumerable<SpaceStation> MapToV2(MappingContext context, List<Planet> planets)
     {
-        // Get a list of all assignments across all translations.
-        var invariants = context.SpaceStations
-            .SelectMany(pair => pair.Value)
-            .DistinctBy(spaceStation => spaceStation.Id32);
-
-        foreach (var spaceStation in invariants)
-        {
-            // Build a dictionary of all translations for this assignment
-            var translations = context.SpaceStations.Select(pair =>
-                    new KeyValuePair<string, Models.ArrowHead.SpaceStation?>(
-                        pair.Key,
-                        pair.Value.FirstOrDefault(a => a.Id32 == spaceStation.Id32)
-                    )
-                ).Where(pair => pair.Value is not null)
-                .ToDictionary(pair => pair.Key, pair => pair.Value!);
-
+        // Group all translations of each space station in a single pass.
+        foreach (var translations in TranslationIndex.Group(context.SpaceStations, spaceStation => spaceStation.Id32))
             yield return Map(translations, context, planets);
-        }
     }
 
     private SpaceStation Map(Dictionary<string, Models.ArrowHead.SpaceStation> translations, MappingContext context, List<Planet> planets)

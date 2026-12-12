@@ -77,6 +77,7 @@ public sealed partial class RateLimitMiddleware(
         return cache.GetOrCreate(key, entry =>
         {
             entry.SlidingExpiration = TimeSpan.FromSeconds(options.Value.RateLimitWindow);
+            entry.RegisterPostEvictionCallback(DisposeEvictedLimiter);
             return new TokenBucketRateLimiter(new()
             {
                 AutoReplenishment = true,
@@ -97,6 +98,7 @@ public sealed partial class RateLimitMiddleware(
         return cache.GetOrCreate(name, entry =>
         {
             entry.SlidingExpiration = TimeSpan.FromSeconds(options.Value.RateLimitWindow);
+            entry.RegisterPostEvictionCallback(DisposeEvictedLimiter);
             return new TokenBucketRateLimiter(new()
             {
                 AutoReplenishment = true,
@@ -107,6 +109,12 @@ public sealed partial class RateLimitMiddleware(
             });
         }) ?? throw new InvalidOperationException($"Creating rate limiter failed for {name}");
     }
+
+    /// <summary>
+    /// Evicted limiters own a replenishment timer, so dispose them instead of leaving them to the finalizer/GC.
+    /// </summary>
+    private static void DisposeEvictedLimiter(object key, object? value, EvictionReason reason, object? state)
+        => (value as IDisposable)?.Dispose();
 
     private async Task RejectRequest(HttpContext context)
     {

@@ -28,6 +28,12 @@ public sealed class MappingContext
     /// <summary>The <see cref="NewsFeedItem" />s currently being mapped.</summary>
     public Dictionary<string, List<NewsFeedItem>> NewsFeeds { get; private init; }
 
+    /// <summary>
+    /// Whether <see cref="NewsFeeds" /> changed since the previous sync.
+    /// If <c>false</c>, <see cref="NewsFeeds" /> is empty and the previously mapped dispatches remain valid.
+    /// </summary>
+    public bool NewsFeedsChanged { get; private init; }
+
     /// <summary>The <see cref="Assignment" />s currently being mapped.</summary>
     public Dictionary<string, List<Assignment>> Assignments { get; private init; }
 
@@ -53,8 +59,10 @@ public sealed class MappingContext
         WarSummary warSummary,
         Dictionary<string, List<NewsFeedItem>> newsFeeds,
         Dictionary<string, List<Assignment>> assignments,
-        Dictionary<string, List<SpaceStation>> spaceStations)
+        Dictionary<string, List<SpaceStation>> spaceStations,
+        bool newsFeedsChanged = true)
     {
+        NewsFeedsChanged = newsFeedsChanged;
         WarId = warId;
         WarInfo = warInfo;
         WarStatuses = warStatuses;

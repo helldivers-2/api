@@ -1,4 +1,5 @@
-﻿using Helldivers.Core.Contracts.Collections;
+﻿using Helldivers.API.Services;
+using Helldivers.Core.Contracts.Collections;
 using Helldivers.Models.V1;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,11 +14,11 @@ public static class DispatchController
     /// Fetches a list of all available <see cref="Dispatch" /> information available.
     /// </summary>
     [ProducesResponseType<List<Dispatch>>(StatusCodes.Status200OK)]
-    public static async Task<IResult> Index(HttpContext context, IStore<Dispatch, int> store)
+    public static async Task<IResult> Index(HttpContext context, IStore<Dispatch, int> store, JsonResponseCache cache)
     {
         var dispatches = await store.AllAsync(context.RequestAborted);
 
-        return Results.Ok(dispatches);
+        return cache.Json(context, "v1/dispatches", () => dispatches);
     }
 
 
