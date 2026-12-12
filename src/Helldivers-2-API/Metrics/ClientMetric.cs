@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Localization;
 using System.Text.RegularExpressions;
 
 namespace Helldivers.API.Metrics;
@@ -50,6 +51,26 @@ public static partial class ClientMetric
 
         return name;
     }
+
+    /// <summary>
+    /// Counts requests per language, to find out which of the synchronized languages are actually used.
+    /// </summary>
+    public static readonly Prometheus.Counter RequestsByLanguage = Prometheus.Metrics.CreateCounter(
+        "helldivers_requests_by_language_total",
+        "Number of API requests, by the language they were served in.",
+        "language"
+    );
+
+    /// <summary>
+    /// The language (culture) the request was served in, for use as a metric label.
+    /// </summary>
+    /// <remarks>
+    /// This is the culture selected by the request localization middleware, which only ever resolves to one of the
+    /// supported cultures (or the default), so the number of distinct values is bounded by the configured languages.
+    /// Requests that never reach the localization middleware (eg. blacklisted clients) are reported as 'none'.
+    /// </remarks>
+    public static string GetLanguage(HttpContext context)
+        => context.Features.Get<IRequestCultureFeature>()?.RequestCulture.Culture.Name ?? "none";
 
     /// <summary>
     /// Extracts the name of the client for the incoming request.

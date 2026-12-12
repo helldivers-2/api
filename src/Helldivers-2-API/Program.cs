@@ -225,6 +225,16 @@ if (Directory.Exists(app.Environment.WebRootPath))
 // select the correct culture for incoming requests
 app.UseRequestLocalization();
 
+// Count which languages are being requested (a dedicated counter, so the label doesn't multiply the HTTP histograms).
+app.Use(async (context, next) =>
+{
+    // Don't count Prometheus scraping itself.
+    if (context.Request.Path.StartsWithSegments("/metrics") is false)
+        ClientMetric.RequestsByLanguage.WithLabels(ClientMetric.GetLanguage(context)).Inc();
+
+    await next(context);
+});
+
 // Ensure web applications can access the API by setting CORS headers.
 app.UseCors();
 
