@@ -13,14 +13,15 @@ public class CultureDictionary<T>
     /// <summary>Creates a new instance of <see cref="CultureDictionary{T}" />,</summary>
     public CultureDictionary(IEnumerable<KeyValuePair<string, T>> items)
     {
-        _items = items
-            .Select(pair => new KeyValuePair<CultureInfo, T>(new CultureInfo(pair.Key), pair.Value))
-            .SelectMany(pair => new List<KeyValuePair<CultureInfo, T>>([
-                new KeyValuePair<CultureInfo, T>(pair.Key, pair.Value),
-                new KeyValuePair<CultureInfo, T>(pair.Key.Parent, pair.Value)
-            ]))
-            .DistinctBy(pair => pair.Key)
-            .ToDictionary(pair => pair.Key, pair => pair.Value);
+        _items = new Dictionary<CultureInfo, T>();
+        foreach (var (language, value) in items)
+        {
+            // Cached instances, so we don't construct (relatively expensive) CultureInfos on every sync.
+            var culture = CultureInfo.GetCultureInfo(language);
+
+            _items.TryAdd(culture, value);
+            _items.TryAdd(culture.Parent, value);
+        }
     }
 
     /// <summary>

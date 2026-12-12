@@ -53,6 +53,10 @@ public sealed class HdmlParser(ILogger<HdmlParser> logger)
     /// </summary>
     public string Compile(string hdml)
     {
+        // Most messages contain no HDML at all, and compiling those yields the exact same string.
+        if (hdml.AsSpan().IndexOf(OPEN_TOKEN) < 0)
+            return hdml;
+
         try
         {
             var builder = new StringBuilder();
