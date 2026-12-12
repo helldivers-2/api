@@ -1,8 +1,8 @@
-﻿FROM mcr.microsoft.com/dotnet/runtime-deps:10.0-alpine-extra AS base
+﻿FROM mcr.microsoft.com/dotnet/runtime-deps:11.0-alpine-extra AS base
 USER $APP_UID
 WORKDIR /app
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine-aot AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine-aot AS build
 RUN apk add --no-cache build-base clang lld llvm zlib-dev libstdc++
 ARG BUILD_CONFIGURATION=Release
 ARG BUILD_RUNTIME=linux-musl-x64
