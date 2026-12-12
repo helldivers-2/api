@@ -34,7 +34,10 @@ public sealed class V1Facade(
         await UpdateWarStore(context, planets);
         await UpdateCampaignStore(context, planets);
         await UpdateAssignmentsStore(context);
-        await UpdateDispatchStore(context);
+
+        // Dispatches only depend on the newsfeed, which rarely changes.
+        if (context.NewsFeedsChanged)
+            await UpdateDispatchStore(context);
     }
 
     private async ValueTask UpdateWarStore(MappingContext context, List<Planet> planets)

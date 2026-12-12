@@ -21,7 +21,8 @@ public sealed class V2Facade(
     /// <see cref="IStore{T,TKey}.SetStore" />
     public async ValueTask UpdateStores(MappingContext context)
     {
-        await UpdateDispatchStore(context);
+        if (context.NewsFeedsChanged)
+            await UpdateDispatchStore(context);
 
         // Some mappers need access to the list of planets, so we fetch it from the freshly-mapped store.
         var planets = await planetStore.AllAsync();

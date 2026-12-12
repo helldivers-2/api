@@ -15,24 +15,9 @@ public sealed class AssignmentMapper
     /// </summary>
     public IEnumerable<Assignment> MapToV1(MappingContext context)
     {
-        // Get a list of all assignments across all translations.
-        var invariants = context.Assignments
-            .SelectMany(pair => pair.Value)
-            .DistinctBy(assignment => assignment.Id32);
-
-        foreach (var assignment in invariants)
-        {
-            // Build a dictionary of all translations for this assignment
-            var translations = context.Assignments.Select(pair =>
-                new KeyValuePair<string, Models.ArrowHead.Assignment?>(
-                    pair.Key,
-                    pair.Value.FirstOrDefault(a => a.Id32 == assignment.Id32)
-                )
-            ).Where(pair => pair.Value is not null)
-            .ToDictionary(pair => pair.Key, pair => pair.Value!);
-
+        // Group all translations of each assignment in a single pass.
+        foreach (var translations in TranslationIndex.Group(context.Assignments, assignment => assignment.Id32))
             yield return MapToV1(translations);
-        }
     }
 
     /// <summary>
