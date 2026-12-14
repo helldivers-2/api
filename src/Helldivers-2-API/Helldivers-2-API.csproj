@@ -9,6 +9,15 @@
         <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
 
+    <ItemGroup>
+        <!--
+            Cap the managed heap. The 256MB machine has no cgroup limit the GC can see, and ~80-100MB of the process is
+            unmanaged (runtime, Kestrel, native compression buffers), so without a cap the GC lets the heap balloon until
+            the kernel OOM-kills the process. 96MiB leaves the live set (~40MB) ample room while forcing collections early.
+        -->
+        <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimit" Value="100663296" />
+    </ItemGroup>
+
     <!-- Only generate OpenAPI docs for DEBUG builds -->
     <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
         <OpenApiDocumentsDirectory>$(SolutionDir)/docs/openapi</OpenApiDocumentsDirectory>
